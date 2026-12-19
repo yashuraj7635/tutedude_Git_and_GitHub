@@ -1,4 +1,4 @@
-from flask import Flask, render_template, request, redirect, url_for
+from flask import Flask, render_template, request, redirect, url_for,jsonify
 import pymongo
 import os
 from dotenv import load_dotenv
@@ -32,5 +32,29 @@ def view():
     users = list(db.users.find({}, {'_id': 0}))
     return users
 
+@app.route("/todo", methods=["GET"])
+def todo_page():
+    return render_template("todo.html")
+
+# 2. To-Do form ka data MongoDB mein save karne ke liye (POST request)
+@app.route("/submit_todo_item", methods=["POST"])
+def submit_todo_item():
+    data = request.form.to_dict()
+
+    if not data:
+        return jsonify({"error": "Item Name and Item Description are required"}), 400
+
+    # Correct indentation: if block ke bahar
+    db.todo_items.insert_one(data)
+    return redirect(url_for("todo_success"))
+
+@app.route("/todo_success")
+def todo_success():
+    items = list(db.todo_items.find({}, {"_id": 0}))
+    return jsonify({
+        "message": "To-Do item added successfully!",
+        "items": items
+    }), 201
+
 if __name__ == "__main__":
-    app.run(debug=True, port=5001)
+    app.run(debug=True)
